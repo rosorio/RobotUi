@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schedule - Robot UI</title>
+
+<style>
+body {
+    margin: 0;
+    background: #0f0f0f;
+    font-family: Arial, Helvetica, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px 0;
+}
+
+.card {
+    width: 380px;
+    background: linear-gradient(145deg, #1c1c1c, #141414);
+    border-radius: 20px;
+    padding: 20px;
+    color: #fff;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.header h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: normal;
+    letter-spacing: 1px;
+}
+
+.back-btn {
+    background: #1f1f1f;
+    border: 1px solid #2c2c2c;
+    border-radius: 10px;
+    padding: 8px 15px;
+    color: #fff;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 14px;
+    transition: 0.2s;
+}
+
+.back-btn:active {
+    transform: scale(0.95);
+}
+
+.enable-section {
+    background: #1f1f1f;
+    border: 1px solid #2c2c2c;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.enable-section label {
+    font-size: 16px;
+    letter-spacing: 0.5px;
+}
+
+/* Toggle Switch */
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #3a3a3a;
+    transition: 0.3s;
+    border-radius: 24px;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: 0.3s;
+    border-radius: 50%;
+}
+
+input:checked + .slider {
+    background-color: #28ff00;
+}
+
+input:checked + .slider:before {
+    transform: translateX(20px);
+}
+
+/* Schedule List */
+.schedule-list {
+    margin-bottom: 20px;
+}
+
+.day-item {
+    background: #1f1f1f;
+    border: 1px solid #2c2c2c;
+    border-radius: 12px;
+    padding: 12px 15px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: 0.2s;
+    gap: 10px;
+}
+
+.day-item.disabled {
+    opacity: 0.4;
+}
+
+.day-item.disabled .time-input {
+    pointer-events: none;
+}
+
+.schedule-list.globally-disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.day-name {
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    min-width: 90px;
+    flex-shrink: 0;
+}
+
+.day-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    justify-content: flex-end;
+}
+
+.time-input {
+    background: #141414;
+    border: 1px solid #2c2c2c;
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: #fff;
+    font-size: 14px;
+    font-family: Arial, Helvetica, sans-serif;
+    outline: none;
+    width: 100px;
+}
+
+.time-input:focus {
+    border-color: #28ff00;
+}
+
+/* Save Button */
+.save-btn {
+    width: 100%;
+    background: #28ff00;
+    border: none;
+    border-radius: 15px;
+    padding: 15px;
+    color: #000;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+    letter-spacing: 1px;
+}
+
+.save-btn:active {
+    transform: scale(0.98);
+}
+
+.save-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+</style>
+</head>
+<body>
+
+<div class="card">
+    <div class="header">
+        <h1>SCHEDULE</h1>
+        <a href="index.html" class="back-btn">← Back</a>
+    </div>
+
+    <div class="enable-section">
+        <label for="enableSchedule">Enable Scheduling</label>
+        <label class="switch">
+            <input type="checkbox" id="enableSchedule" onchange="toggleGlobalSchedule()">
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <div class="schedule-list" id="scheduleList">
+        <div class="day-item" id="monday">
+            <div class="day-name">Monday</div>
+            <div class="day-controls">
+                <input type="time" class="time-input" id="time-monday" value="09:00">
+                <label class="switch">
+                    <input type="checkbox" id="enable-monday" onchange="toggleDay('monday')">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="day-item" id="tuesday">
+            <div class="day-name">Tuesday</div>
+            <div class="day-controls">
+                <input type="time" class="time-input" id="time-tuesday" value="09:00">
+                <label class="switch">
+                    <input type="checkbox" id="enable-tuesday" onchange="toggleDay('tuesday')">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="day-item" id="wednesday">
+            <div class="day-name">Wednesday</div>
+            <div class="day-controls">
+                <input type="time" class="time-input" id="time-wednesday" value="09:00">
+                <label class="switch">
+                    <input type="checkbox" id="enable-wednesday" onchange="toggleDay('wednesday')">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="day-item" id="thursday">
+            <div class="day-name">Thursday</div>
+            <div class="day-controls">
+                <input type="time" class="time-input" id="time-thursday" value="09:00">
+                <label class="switch">
+                    <input type="checkbox" id="enable-thursday" onchange="toggleDay('thursday')">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="day-item" id="friday">
+            <div class="day-name">Friday</div>
+            <div class="day-controls">
+                <input type="time" class="time-input" id="time-friday" value="09:00">
+                <label class="switch">
+                    <input type="checkbox" id="enable-friday" onchange="toggleDay('friday')">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="day-item" id="saturday">
+            <div class="day-name">Saturday</div>
+            <div class="day-controls">
+                <input type="time" class="time-input" id="time-saturday" value="09:00">
+                <label class="switch">
+                    <input type="checkbox" id="enable-saturday" onchange="toggleDay('saturday')">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="day-item" id="sunday">
+            <div class="day-name">Sunday</div>
+            <div class="day-controls">
+                <input type="time" class="time-input" id="time-sunday" value="09:00">
+                <label class="switch">
+                    <input type="checkbox" id="enable-sunday" onchange="toggleDay('sunday')">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <button class="save-btn" onclick="saveSchedule()">SAVE SCHEDULE</button>
+</div>
+
+<script>
+
+/* ==============================
+   Toggle Global Schedule
+================================= */
+function toggleGlobalSchedule() {
+    const enabled = document.getElementById("enableSchedule").checked;
+    const scheduleList = document.getElementById("scheduleList");
+
+    if (enabled) {
+        scheduleList.classList.remove("globally-disabled");
+    } else {
+        scheduleList.classList.add("globally-disabled");
+    }
+}
+
+/* ==============================
+   Toggle Individual Day
+================================= */
+function toggleDay(day) {
+    const enabled = document.getElementById("enable-" + day).checked;
+    const dayItem = document.getElementById(day);
+
+    if (enabled) {
+        dayItem.classList.remove("disabled");
+    } else {
+        dayItem.classList.add("disabled");
+    }
+}
+
+/* ==============================
+   Load Schedule from Server
+================================= */
+function loadSchedule() {
+    fetch("/getschedule")
+        .then(response => response.json())
+        .then(data => {
+            // Expected format:
+            // {
+            //   "enabled": true,
+            //   "monday": { "enabled": true, "time": "09:00" },
+            //   "tuesday": { "enabled": false, "time": "09:00" },
+            //   ...
+            // }
+
+            // Load global enable/disable
+            if (data.hasOwnProperty('enabled')) {
+                document.getElementById("enableSchedule").checked = data.enabled;
+                toggleGlobalSchedule();
+            }
+
+            // Load individual day settings
+            const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+            days.forEach(day => {
+                if (data.hasOwnProperty(day)) {
+                    if (data[day].hasOwnProperty('time')) {
+                        document.getElementById("time-" + day).value = data[day].time;
+                    }
+                    if (data[day].hasOwnProperty('enabled')) {
+                        document.getElementById("enable-" + day).checked = data[day].enabled;
+                        toggleDay(day);
+                    }
+                }
+            });
+        })
+        .catch(err => {
+            console.log("Error loading schedule:", err);
+        });
+}
+
+/* ==============================
+   Save Schedule to Server
+================================= */
+function saveSchedule() {
+    const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+    const scheduleData = {
+        enabled: document.getElementById("enableSchedule").checked
+    };
+
+    days.forEach(day => {
+        scheduleData[day] = {
+            enabled: document.getElementById("enable-" + day).checked,
+            time: document.getElementById("time-" + day).value
+        };
+    });
+
+    fetch("/setschedule", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(scheduleData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        console.log("Schedule saved:", data);
+        alert("Schedule saved successfully!");
+    })
+    .catch(err => {
+        console.log("Error saving schedule:", err);
+        alert("Error saving schedule!");
+    });
+}
+
+/* Initialize */
+loadSchedule();
+
+</script>
+
+</body>
+</html>

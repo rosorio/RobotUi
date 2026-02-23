@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Robot UI</title>
+
+<style>
+body {
+    margin: 0;
+    background: #0f0f0f;
+    font-family: Arial, Helvetica, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.card {
+    width: 380px;
+    background: linear-gradient(145deg, #1c1c1c, #141414);
+    border-radius: 20px;
+    padding: 20px;
+    color: #fff;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+
+.top-row {
+    display: flex;
+    justify-content: space-between;
+}
+
+.badge {
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+}
+
+.badge.gray { background: #3a3a3a; color: #ccc; }
+.badge.green { background: #28ff00; color: #000; font-weight: bold; }
+
+#batteryLevel {
+    transition: background-color 0.3s;
+}
+
+.robot-container {
+    text-align: center;
+    margin: 40px 0 10px;
+    cursor: pointer;
+}
+
+.robot-icon {
+    width: 150px;
+    height: 150px;
+    margin: auto;
+}
+
+.robot-icon svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke-width: 8;
+    transition: 0.3s;
+}
+
+.status-text {
+    text-align: center;
+    letter-spacing: 2px;
+    margin-top: 10px;
+    transition: 0.3s;
+}
+
+.info-row {
+    display: flex;
+    gap: 10px;
+    margin: 25px 0;
+}
+
+.info-box {
+    flex: 1;
+    background: #1f1f1f;
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    color: #bbb;
+    border: 1px solid #2c2c2c;
+    transition: 0.3s;
+}
+
+.info-box.active {
+    color: #ff2b2b;
+    border-color: #ff2b2b;
+    background: #2a1515;
+}
+
+.button-row {
+    display: flex;
+    gap: 10px;
+}
+
+.action-btn {
+    flex: 1;
+    background: #1f1f1f;
+    border: 1px solid #2c2c2c;
+    border-radius: 15px;
+    padding: 15px 10px;
+    color: #fff;
+    cursor: pointer;
+    text-align: center;
+    transition: 0.2s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.action-btn:active {
+    background: #1f1f1f;
+    color: #fff;
+    transform: scale(0.95);
+    transition: 0s;
+}
+
+.action-btn.disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.secondary-btn {
+    flex: 1;
+    background: #1a1a1a;
+    border: 1px solid #252525;
+    border-radius: 10px;
+    padding: 10px 8px;
+    color: #aaa;
+    cursor: pointer;
+    text-align: center;
+    transition: 0.2s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    font-size: 12px;
+}
+
+.secondary-btn:active {
+    background: #1a1a1a;
+    color: #aaa;
+    transform: scale(0.95);
+    transition: 0s;
+}
+
+.secondary-btn.disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.secondary-btn .icon {
+    font-size: 18px;
+    display: block;
+    margin-bottom: 2px;
+}
+
+.icon { font-size: 22px; display:block; }
+.action-btn span { font-size: 13px; }
+
+</style>
+</head>
+<body>
+
+<div class="card">
+
+    <div class="top-row">
+        <div class="badge gray" id="dockStatus">DOCKED</div>
+        <div class="badge gray" id="batteryLevel"></div>
+    </div>
+
+    <div class="robot-container" onclick="requestStatus()">
+        <div class="robot-icon">
+            <svg id="robotSvg" viewBox="0 0 100 100">
+                <!-- Top handle -->
+                <path d="M 20 25 L 20 12 Q 20 8 24 8 L 76 8 Q 80 8 80 12 L 80 25" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Handle display window -->
+                <rect x="30" y="12" width="40" height="10" rx="2" fill="none" stroke-width="5"/>
+                <!-- Main body - D shape -->
+                <path d="M 20 28 L 20 55 Q 20 78 50 78 Q 80 78 80 55 L 80 28 Z" stroke-width="6" fill="none" stroke-linejoin="round"/>
+                <!-- Center sensor button -->
+                <circle cx="50" cy="58" r="9" stroke-width="0" id="robotCore"/>
+            </svg>
+        </div>
+        <div class="status-text" id="statusText">UNKNOWN</div>
+    </div>
+
+    <div class="info-row">
+        <div class="info-box" id="alertBox">No alerts</div>
+        <div class="info-box" id="errorBox">No errors</div>
+    </div>
+
+    <div class="button-row">
+        <div class="action-btn" id="playBtn" onclick="sendAction('clean')">
+            <div class="icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5v14l11-7z"/>
+                </svg>
+            </div>
+            <span>Clean</span>
+        </div>
+
+        <div class="action-btn" id="stopBtn" onclick="sendAction('stop')">
+            <div class="icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="6" y="6" width="12" height="12"/>
+                </svg>
+            </div>
+            <span>Stop</span>
+        </div>
+
+        <div class="action-btn" id="baseBtn" onclick="sendAction('base')">
+            <div class="icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2C8.5 2 6 4 6 6.5V10H4v8c0 2 1.5 4 4 4h8c2.5 0 4-2 4-4v-8h-2V6.5C18 4 15.5 2 12 2zm0 2c2.5 0 4 1.5 4 2.5V10H8V6.5C8 5.5 9.5 4 12 4z"/>
+                </svg>
+            </div>
+            <span>Base</span>
+        </div>
+    </div>
+
+    <div class="button-row" style="margin-top: 10px;">
+        <div class="secondary-btn" id="locateBtn" onclick="sendAction('locate')">
+            <div class="icon">🔊</div>
+            <span>Locate</span>
+        </div>
+
+        <div class="secondary-btn" id="scheduleBtn" onclick="window.location.href='schedule.html'">
+            <div class="icon">📅</div>
+            <span>Schedule</span>
+        </div>
+
+        <div class="secondary-btn" id="settingsBtn" onclick="sendAction('settings')">
+            <div class="icon">⚙️</div>
+            <span>Settings</span>
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+/* ==============================
+   STATUS → COLOR MAPPING
+================================= */
+const statusColors = {
+    unknown: "#bbbbbb",
+    error: "#ff2b2b",
+    warning: "#ffd000",
+    ok: "#28ff00"
+};
+
+const statusLabel = {
+    STATE_UNKNOWN: "Unknown",
+    STATE_IDLE: "Idle",
+    STATE_STANDBY: "Standby",
+    STATE_TESTMODE: "Testmode on!",
+    STATE_USB_LOGCOPY: "Copying logs to USB",
+    STATE_STARTHOUSECLEANING: "Starting House Cleaning",
+    STATE_HOUSECLEANINGRUNNING: "Cleaning House",
+    STATE_HOUSECLEANINGPAUSED: "House Cleaning Paused",
+    STATE_STARTSPOTCLEANING: "Starting Spot Cleaning",
+    STATE_SPOTCLEANINGRUNNING: "Spot Cleaning",
+    STATE_SPOTCLEANINGPAUSED: "Spot Cleaning Paused"
+};
+
+/* ==============================
+   Update UI based on status
+================================= */
+function setRobotStatus(statusKey, hasError, hasAlert) {
+    // Determine color based on error/alert state
+    let color;
+    if (hasError) {
+        color = statusColors.error;
+    } else if (hasAlert) {
+        color = statusColors.warning;
+    } else if (statusKey === "STATE_UNKNOWN" || !statusKey) {
+        color = statusColors.unknown;
+    } else {
+        color = statusColors.ok;
+    }
+
+    // Get label text
+    const labelText = statusLabel[statusKey] || statusKey || "Unknown";
+
+    const svg = document.getElementById("robotSvg");
+    const core = document.getElementById("robotCore");
+    const text = document.getElementById("statusText");
+
+    svg.style.stroke = color;
+    core.setAttribute("fill", color);
+    text.innerText = labelText.toUpperCase();
+    text.style.color = color;
+
+    // Disable buttons if state is UNKNOWN
+    updateButtonStates(statusKey);
+}
+
+/* ==============================
+   Enable/Disable buttons based on state
+================================= */
+function updateButtonStates(statusKey) {
+    const playBtn = document.getElementById("playBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const baseBtn = document.getElementById("baseBtn");
+    const locateBtn = document.getElementById("locateBtn");
+    const scheduleBtn = document.getElementById("scheduleBtn");
+    const settingsBtn = document.getElementById("settingsBtn");
+
+    // If STATE_UNKNOWN, disable all buttons. Otherwise, enable all buttons.
+    if (statusKey === "STATE_UNKNOWN" || !statusKey) {
+        playBtn.classList.add("disabled");
+        stopBtn.classList.add("disabled");
+        baseBtn.classList.add("disabled");
+        locateBtn.classList.add("disabled");
+        scheduleBtn.classList.add("disabled");
+        settingsBtn.classList.add("disabled");
+    } else {
+        playBtn.classList.remove("disabled");
+        stopBtn.classList.remove("disabled");
+        baseBtn.classList.remove("disabled");
+        locateBtn.classList.remove("disabled");
+        scheduleBtn.classList.remove("disabled");
+        settingsBtn.classList.remove("disabled");
+    }
+}
+
+/* ==============================
+   Send action to server
+================================= */
+function sendAction(action) {
+
+    // Remove focus/highlight on mobile after tap
+    if (document.activeElement) {
+        document.activeElement.blur();
+    }
+
+    fetch("/" + action, {
+        method: "POST"
+    })
+    .then(response => response.json())
+    .then(data => {
+        console.log("Action response:", data);
+    })
+    .catch(err => {
+        console.log("Error sending action:", err);
+    });
+}
+
+/* ==============================
+   Update battery status
+================================= */
+function setBattery(percentage) {
+    const batteryLevel = document.getElementById("batteryLevel");
+
+    // Handle -1 as unknown/unavailable
+    if (percentage === -1) {
+        batteryLevel.style.background = "#3a3a3a";
+        batteryLevel.style.color = "#ccc";
+        batteryLevel.style.fontWeight = "normal";
+        batteryLevel.innerText = "--%";
+        return;
+    }
+
+    // Clamp percentage between 0 and 100
+    percentage = Math.max(0, Math.min(100, Math.round(percentage)));
+
+    // Calculate color gradient from red (0%) to green (100%)
+    let r, g;
+    if (percentage < 50) {
+        // 0-50%: red to yellow (255,0,0 -> 255,255,0)
+        r = 255;
+        g = Math.round((percentage / 50) * 255);
+    } else {
+        // 50-100%: yellow to green (255,255,0 -> 40,255,0)
+        r = Math.round(255 - ((percentage - 50) / 50) * 215);
+        g = 255;
+    }
+
+    const color = `rgb(${r}, ${g}, 0)`;
+
+    batteryLevel.style.background = color;
+    batteryLevel.style.color = "#000";
+    batteryLevel.style.fontWeight = "bold";
+    batteryLevel.innerText = percentage + "%";
+}
+
+/* ==============================
+   Update docked status
+================================= */
+function setDocked(isDocked) {
+    const dockStatus = document.getElementById("dockStatus");
+
+    if (isDocked) {
+        dockStatus.classList.remove("gray");
+        dockStatus.classList.add("green");
+        dockStatus.innerText = "DOCKED";
+    } else {
+        dockStatus.classList.remove("green");
+        dockStatus.classList.add("gray");
+        dockStatus.innerText = "DOCKED";
+    }
+}
+
+/* ==============================
+   Update alert box
+================================= */
+function setAlert(hasAlert, alertLabel) {
+    const alertBox = document.getElementById("alertBox");
+
+    if (hasAlert) {
+        alertBox.innerText = alertLabel;
+        alertBox.classList.add("active");
+    } else {
+        alertBox.innerText = "No alerts";
+        alertBox.classList.remove("active");
+    }
+}
+
+/* ==============================
+   Update error box
+================================= */
+function setError(hasError, errorLabel) {
+    const errorBox = document.getElementById("errorBox");
+
+    if (hasError) {
+        errorBox.innerText = errorLabel;
+        errorBox.classList.add("active");
+    } else {
+        errorBox.innerText = "No errors";
+        errorBox.classList.remove("active");
+    }
+}
+
+/* ==============================
+   Click → Request /getstatus
+================================= */
+function requestStatus() {
+
+    fetch("/getstatus")
+        .then(response => response.json())
+        .then(data => {
+            // Expecting: { "status": "STATE_IDLE", "alert": false, "error": false, "docked": false, "battery": 97 }
+            const hasError = data.hasOwnProperty('error') ? data.error : false;
+            const hasAlert = data.hasOwnProperty('alert') ? data.alert : false;
+
+            if (data.hasOwnProperty('status')) {
+                setRobotStatus(data.status, hasError, hasAlert);
+            }
+            if (data.hasOwnProperty('alert')) {
+                setAlert(data.alert, data.alert_msg);
+            }
+            if (data.hasOwnProperty('error')) {
+                setError(data.error, data.error_msg);
+            }
+            if (data.hasOwnProperty('docked')) {
+                setDocked(data.docked);
+            }
+            if (data.hasOwnProperty('battery')) {
+                setBattery(data.battery);
+            }
+        })
+        .catch(err => {
+            console.log("Error fetching status:", err);
+        })
+        .finally(() => {
+            // Schedule the next request 10 seconds after this one finishes
+            setTimeout(requestStatus, 10000);
+        });
+}
+
+/* ==============================
+   Auto-refresh status
+================================= */
+let statusInterval;
+
+function startAutoRefresh() {
+    // Fetch status immediately on startup
+    requestStatus();
+}
+
+function stopAutoRefresh() {
+    if (statusInterval) {
+        clearInterval(statusInterval);
+    }
+}
+
+/* Initialize */
+setRobotStatus("STATE_UNKNOWN", false, false);
+setBattery(-1);
+startAutoRefresh();
+
+</script>
+
+</body>
+</html>
+
