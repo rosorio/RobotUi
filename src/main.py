@@ -3,12 +3,20 @@ import webserver
 import uart
 import ujson
 import neatocommands
+import machine
 
 wlan = wifimgr.get_connection()
 if wlan is None:
     print("Could not initialize the network connection.")
     while True:
         pass  # you shall not pass :D
+
+def getPosition_cb(args, post_data):
+    RobotPos    = uart.sendCommand('GetRobotPos Raw')
+    ret =  "HTTP/1.1 200 Ok\n"
+    ret += "Content-Type: text/plain\n\n"
+    ret += RobotPos
+    return ret
 
 def getStatus_cb(args, post_data):
     state  = "unkown"
@@ -88,4 +96,5 @@ if __name__ == '__main__':
     ws.add_route("/base","POST",base_cb)
     ws.add_route("/setschedule","POST",setSchedule_cb)
     ws.add_route("/getschedule","GET",getSchedule_cb)
+    ws.add_route("/getposition","GET",getPosition_cb)
     ws.start(80)
