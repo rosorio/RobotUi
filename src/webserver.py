@@ -128,7 +128,14 @@ class MicroWebServer:
                     continue
 
                 request_line = request.split("\r\n")[0]
-                method, full_path, _ = request_line.split()
+                parts = request_line.split()
+
+                if len(parts) != 3:
+                    client.send(default_404().encode())
+                    client.close()
+                    continue
+
+                method, full_path, _ = parts
 
                 path, query_params = self.parse_path(full_path)
 
@@ -139,10 +146,16 @@ class MicroWebServer:
 
             except Exception as e:
                 print("Error:", e)
-                client.send(default_404().encode())
+                try:
+                    client.send(default_404().encode())
+                except:
+                    pass
 
             finally:
-                client.close()
+                try:
+                    client.close()
+                except:
+                    pass
 
     # -------------------------
     # Parse path + query

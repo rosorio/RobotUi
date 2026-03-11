@@ -23,14 +23,19 @@ def getStatus_cb(args, post_data):
     alert  = "false"
     error  = "false"
     docked = "false"
-    battery= -1
+    battery = -1
+    charging = "false"
+    isError = "false"
+    isAlert = "false"
+    errorMsg = "No Error"
+    alertMsg = "No Alert"
 
     jsonStatus = """{ "status": "unkown", "alert": "", "error": "", "docked": false, "battery": -1 }"""
 
-    chargerInfo = uart.sendCommand('GetCharger') 
+    chargerInfo = uart.sendCommand('GetCharger')
     vacuumState = uart.sendCommand('GetState')
     errorState  = uart.sendCommand('GetErr')
-    
+
     if chargerInfo != "" and vacuumState != "" and errorState != "":
         chargerCvs = neatocommands.MultiLineCSV(chargerInfo)
         docked = "true" if (chargerCvs.get_value("ExtPwrPresent",0) == "1") else "false"
@@ -41,7 +46,7 @@ def getStatus_cb(args, post_data):
         errorVal, errorMsg,  alertVal, alertMsg = neatocommands.parseGetErr(errorState)
         isError = neatocommands.isJsonErr(errorVal)
         isAlert = neatocommands.isJsonErr(alertVal)
-   
+
     ret =  "HTTP/1.1 200 Ok\n"
     ret += "Content-Type: application/json\n\n"
     ret += '{{ "status": "{}", "alert": {}, "alert_msg": "{}", "error": {},"error_msg": "{}", "docked": {}, "battery": {},"charging": {} }}'.format( state, isAlert, alertMsg, isError, errorMsg, docked , battery, charging)
@@ -72,14 +77,14 @@ Content-Type: application/json\n\n
 {}"""
 
 def setSchedule_cb(args, post_data):
-#    try:
+    try:
         data = ujson.loads(post_data)
-        with open('/schedule.json', 'w', encoding='utf-8') as f:
+        with open('/schedule.json', 'w') as f:
             ujson.dump(data, f)
         return """HTTP/1.1 200 Ok\r
 Content-Type: application/json\n\n
 {}"""
-#    except:
+    except:
         return """HTTP/1.1 500 Internal server error\r
 Content-Type: application/json\n\n
 {}"""

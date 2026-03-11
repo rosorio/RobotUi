@@ -64,6 +64,8 @@ def parseGetState(string):
 def parseGetErr(string):
     error = "200"
     warning = "200"
+    error_msg = "No Error"
+    warning_msg = "No Warning"
 
     # Split into lines
     lines = string.split("\n")
