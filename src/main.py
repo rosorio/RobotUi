@@ -32,9 +32,11 @@ def getStatus_cb(args, post_data):
 
     jsonStatus = """{ "status": "unkown", "alert": "", "error": "", "docked": false, "battery": -1 }"""
 
-    chargerInfo = uart.sendCommand('GetCharger')
-    vacuumState = uart.sendCommand('GetState')
-    errorState  = uart.sendCommand('GetErr')
+    # Use batch command for better performance
+    responses = uart.sendCommands(['GetCharger', 'GetState', 'GetErr'])
+    chargerInfo = responses[0] if len(responses) > 0 else ""
+    vacuumState = responses[1] if len(responses) > 1 else ""
+    errorState  = responses[2] if len(responses) > 2 else ""
 
     if chargerInfo != "" and vacuumState != "" and errorState != "":
         chargerCvs = neatocommands.MultiLineCSV(chargerInfo)
