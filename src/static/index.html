@@ -468,10 +468,6 @@ function requestStatus() {
         })
         .catch(err => {
             console.log("Error fetching status:", err);
-        })
-        .finally(() => {
-            // Schedule the next request 10 seconds after this one finishes
-            setTimeout(requestStatus, 10000);
         });
 }
 
@@ -480,9 +476,11 @@ function requestStatus() {
 ================================= */
 let statusInterval;
 
-function startAutoRefresh() {
+function autoRefresh() {
     // Fetch status immediately on startup
     requestStatus();
+    // Schedule the next request 10 seconds after this one finishes
+    setTimeout(autoRefresh, 10000);
 }
 
 function stopAutoRefresh() {
@@ -494,7 +492,7 @@ function stopAutoRefresh() {
 /* Initialize */
 setRobotStatus("STATE_UNKNOWN", false, false);
 setBattery(-1);
-startAutoRefresh();
+autoRefresh();
 
 </script>
 
